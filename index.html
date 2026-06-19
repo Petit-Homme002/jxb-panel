@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JXB Admin Terminal</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            margin: 0;
+            background-color: #050b14;
+            color: #00d2ff;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 15px;
+        }
+        .terminal-header {
+            border-bottom: 1px solid #005577;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .console-log {
+            height: calc(100vh - 140px);
+            overflow-y: auto;
+            background-color: #02060c;
+            border: 1px solid #003344;
+            border-radius: 6px;
+            padding: 10px;
+            box-shadow: inset 0 0 10px rgba(0, 210, 255, 0.2);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .log-entry { margin-bottom: 8px; }
+        .log-cmd { color: #38bdf8; }
+        .log-sys { color: #85a5ff; }
+        
+        .input-area {
+            display: flex;
+            margin-top: 15px;
+            gap: 10px;
+        }
+        input[type="text"] {
+            flex: 1;
+            background-color: #0c1524;
+            border: 1px solid #005577;
+            color: #ffffff;
+            padding: 10px;
+            font-family: inherit;
+            border-radius: 4px;
+            outline: none;
+        }
+        input[type="text"]:focus {
+            border-color: #00d2ff;
+            box-shadow: 0 0 8px rgba(0, 210, 255, 0.4);
+        }
+        button {
+            background-color: #005577;
+            color: white;
+            border: 1px solid #00d2ff;
+            padding: 0 20px;
+            cursor: pointer;
+            font-family: inherit;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #00d2ff;
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="terminal-header">
+        💾 JXSTBREACHBOT v1.0.0 // ADMIN TERMINAL<br>
+        STATUS: CONNECTED // SYSTEM: READY
+    </div>
+
+    <div class="console-log" id="consoleLog">
+        <div class="log-entry log-sys">[SYS] Terminal initialisé. Prêt à injecter des payloads.</div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="cmdInput" placeholder="Ex: /osint selim ozer ou /dump target_db" autofocus>
+        <button onclick="executeCommand()">EXEC</button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // Gestion de la touche "Entrée" pour envoyer la commande
+        document.getElementById('cmdInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                executeCommand();
+            }
+        });
+
+        function executeCommand() {
+            const input = document.getElementById('cmdInput');
+            const command = input.value.trim();
+
+            if (!command) return;
+
+            // 1. Mise à jour visuelle locale dans la console de la Web App
+            const consoleLog = document.getElementById('consoleLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-cmd">jxb_root@bot:~#</span> ${escapeHtml(command)}`;
+            consoleLog.appendChild(entry);
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+
+            // 2. ENVOI DE LA COMMANDE AU BOT TELEGRAM
+            // sendData renvoie la chaîne de caractères directement au script du bot
+            tg.sendData(JSON.stringify({
+                type: "admin_command",
+                payload: command
+            }));
+
+            // Nettoyage de l'input
+            input.value = '';
+            
+            // Note : tg.close() n'est volontairement pas appelé ici pour vous permettre
+            // d'enchaîner plusieurs commandes d'affilée sans réouvrir la fenêtre.
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+</html>
