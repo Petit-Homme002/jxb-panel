@@ -12,42 +12,49 @@
             color: #00d2ff;
             font-family: 'Courier New', Courier, monospace;
             padding: 15px;
+            display: flex;
+            flex-direction: column;
+            height: 95vh;
+            box-sizing: border-box;
         }
         .terminal-header {
             border-bottom: 1px solid #005577;
             padding-bottom: 10px;
             margin-bottom: 15px;
             font-size: 14px;
+            flex-shrink: 0;
         }
         .console-log {
-            height: calc(100vh - 140px);
+            flex-grow: 1;
             overflow-y: auto;
             background-color: #02060c;
             border: 1px solid #003344;
             border-radius: 6px;
-            padding: 10px;
+            padding: 12px;
             box-shadow: inset 0 0 10px rgba(0, 210, 255, 0.2);
-            font-size: 12px;
-            line-height: 1.5;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 15px;
         }
         .log-entry { margin-bottom: 8px; }
-        .log-cmd { color: #38bdf8; }
+        .log-cmd { color: #38bdf8; font-weight: bold; }
         .log-sys { color: #85a5ff; }
         
         .input-area {
             display: flex;
-            margin-top: 15px;
             gap: 10px;
+            flex-shrink: 0;
         }
         input[type="text"] {
             flex: 1;
             background-color: #0c1524;
             border: 1px solid #005577;
             color: #ffffff;
-            padding: 10px;
+            padding: 12px;
             font-family: inherit;
             border-radius: 4px;
             outline: none;
+            font-size: 14px;
         }
         input[type="text"]:focus {
             border-color: #00d2ff;
@@ -57,15 +64,18 @@
             background-color: #005577;
             color: white;
             border: 1px solid #00d2ff;
-            padding: 0 20px;
+            padding: 0 24px;
             cursor: pointer;
             font-family: inherit;
             border-radius: 4px;
             font-weight: bold;
+            font-size: 14px;
+            transition: all 0.2s ease;
         }
         button:hover {
             background-color: #00d2ff;
-            color: #000;
+            color: #000000;
+            box-shadow: 0 0 10px rgba(0, 210, 255, 0.5);
         }
     </style>
 </head>
@@ -77,19 +87,21 @@
     </div>
 
     <div class="console-log" id="consoleLog">
-        <div class="log-entry log-sys">[SYS] Terminal initialisé. Prêt à injecter des payloads.</div>
+        <div class="log-entry log-sys">[SYS] Terminal initialisé avec succès.</div>
+        <div class="log-entry log-sys">[SYS] En attente d'injection de commandes...</div>
     </div>
 
     <div class="input-area">
-        <input type="text" id="cmdInput" placeholder="Ex: /osint selim ozer ou /dump target_db" autofocus>
+        <input type="text" id="cmdInput" placeholder="Ex: /osint cible ou /dump mot_cle" autofocus>
         <button onclick="executeCommand()">EXEC</button>
     </div>
 
     <script>
+        // Initialisation de la Web App Telegram
         const tg = window.Telegram.WebApp;
-        tg.expand();
+        tg.expand(); // Déploiement plein écran immédiat
 
-        // Gestion de la touche "Entrée" pour envoyer la commande
+        // Écouteur pour valider via la touche "Entrée" du clavier
         document.getElementById('cmdInput').addEventListener('keypress', function (e) {
             if (e.key === 'Enter') {
                 executeCommand();
@@ -98,32 +110,38 @@
 
         function executeCommand() {
             const input = document.getElementById('cmdInput');
-            const command = input.value.trim();
+            const commandText = input.value.trim();
 
-            if (!command) return;
+            if (!commandText) return;
 
-            // 1. Mise à jour visuelle locale dans la console de la Web App
+            // Analyse et découpage de la commande textuelle
+            const parts = commandText.split(" ");
+            const cmd = parts[0].toLowerCase();
+            const argument = parts.slice(1).join(" ");
+
+            // Préparation de l'objet JSON synchronisé avec le Bot Python
+            const payload = {
+                action: "execute_bot_command",
+                command: cmd,       // Contient la commande brute (ex: /osint)
+                target: argument    // Contient les arguments ou la cible (ex: selim)
+            };
+
+            // Écriture locale immédiate dans l'historique du terminal visuel
             const consoleLog = document.getElementById('consoleLog');
             const entry = document.createElement('div');
             entry.className = 'log-entry';
-            entry.innerHTML = `<span class="log-cmd">jxb_root@bot:~#</span> ${escapeHtml(command)}`;
+            entry.innerHTML = `<span class="log-cmd">jxb_root@bot:~#</span> ${escapeHtml(commandText)}`;
             consoleLog.appendChild(entry);
-            consoleLog.scrollTop = consoleLog.scrollHeight;
+            consoleLog.scrollTop = consoleLog.scrollHeight; // Scroll automatique vers le bas
 
-            // 2. ENVOI DE LA COMMANDE AU BOT TELEGRAM
-            // sendData renvoie la chaîne de caractères directement au script du bot
-            tg.sendData(JSON.stringify({
-                type: "admin_command",
-                payload: command
-            }));
+            // TRANSMISSION UNIQUE ET DIRECTE : Envoie les données au Bot Python
+            tg.sendData(JSON.stringify(payload));
 
-            // Nettoyage de l'input
+            // Réinitialisation du champ de saisie
             input.value = '';
-            
-            // Note : tg.close() n'est volontairement pas appelé ici pour vous permettre
-            // d'enchaîner plusieurs commandes d'affilée sans réouvrir la fenêtre.
         }
 
+        // Sécurisation de l'affichage textuel HTML (évite les bugs d'affichage de caractères spéciaux)
         function escapeHtml(text) {
             return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         }
